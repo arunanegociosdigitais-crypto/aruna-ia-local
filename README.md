@@ -47,3 +47,17 @@ Integração Único Drop dedicada e validação de rastreio fora da Shopify aind
 A fila de resposta fica no SQLite; trabalhos interrompidos durante envio são encaminhados à revisão em vez de serem reenviados cegamente. A agenda mostra pendências e permite reavaliar falhas. Configure OUTBOUND_WEBHOOK_URL (HTTPS), OUTBOUND_WEBHOOK_SECRET e OUTBOUND_WEBHOOK_EVENTS para receber eventos selecionados. O webhook tem ID idempotente, assinatura HMAC SHA256 hexadecimal, registro e cinco tentativas; nenhum conteúdo de conversa ou e-mail é enviado no payload padrão. Recebimento Shopify usa HMAC do provedor e o painel permanece local.
 
 O painel Voz recebe uma amostra WAV própria ou autorizada de até 12 MB, registra consentimento e permite apagar a amostra. O modelo de síntese continua dependente da instalação opcional do Pocket TTS; não houve teste de qualidade da voz real.
+
+## Validação e diagnóstico
+
+```bash
+npm test
+# Com o painel ligado em outro terminal, executar diagnóstico não destrutivo:
+npm run verify
+# Opcional: gravação de teste em português para validar Whisper
+npm run verify -- /caminho/gravacao.wav
+```
+
+O diagnóstico consulta os serviços configurados sem disparar WhatsApp, cobrar valores ou criar pedidos. O relatório distingue OK, FALHA e PENDENTE; não considera credenciais configuradas como prova de funcionamento. O código de saída é 2 se qualquer verificação estiver pendente ou falhar. O teste de painel em Chromium é opcional, separado: `python scripts/panel-test.py` requer Playwright e Chromium instalados. Os testes automatizados usam dados fictícios e simuladores de API quando explicitamente anotados.
+
+A homologação real continua exigindo Android/Termux, pesos e motores instalados, QR de número de teste, Shopify e Mercado Pago de teste, pesquisa acessível e voz autorizada. Nenhum resultado simulado comprova funcionamento ponta a ponta com serviços reais. Não ative atendimento comercial antes dessa homologação.

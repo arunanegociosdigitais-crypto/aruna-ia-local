@@ -43,7 +43,7 @@ export function canFollowup(db,id,now=Date.now()){
  const h=localHour(new Date(now));if(h<Number(settings(db,'hour_start','6'))||h>=Number(settings(db,'hour_end','20')))return false;
  const last=db.prepare("SELECT max(created) AS last FROM messages WHERE contact=? AND role='user'").get(id).last;
  if(!last||now-last<86400000)return false;
- const since=now-86400000;return db.prepare("SELECT count(DISTINCT contact) AS n FROM agenda WHERE state='sent' AND created>=?").get(since).n<10;
+ const since=now-86400000;if(db.prepare("SELECT id FROM agenda WHERE contact=? AND state='sent' AND created>=?").get(id,since))return false;return db.prepare("SELECT count(DISTINCT contact) AS n FROM agenda WHERE state='sent' AND created>=?").get(since).n<10;
 }
 export async function jsonFetch(url,opts={}){const r=await fetch(url,{...opts,signal:AbortSignal.timeout(opts.timeout||30000)});if(!r.ok)throw Error('Serviço retornou HTTP '+r.status);return r.json();}
 export async function shopify(query,variables={},env=process.env){
@@ -57,7 +57,7 @@ export async function webSearch(q,env=process.env){if(!env.SEARCH_URL){if(!env.S
 export async function supplierSearch(q,env=process.env){if(!env.SUPPLIER_SEARCH_URL){if(!env.SEARCH_COMMAND)throw Error('Instale pesquisa local ou configure fornecedor autorizado');return JSON.parse((await run(env.SEARCH_COMMAND,['supplier',String(q).slice(0,180)],{timeout:120000,maxBuffer:1024*1024})).stdout);}const u=new URL(env.SUPPLIER_SEARCH_URL);u.searchParams.set('q',String(q).slice(0,180));const j=await jsonFetch(u,{headers:env.SUPPLIER_TOKEN?{'Authorization':'Bearer '+env.SUPPLIER_TOKEN}:{}});if(!Array.isArray(j.products))throw Error('Resposta inválida do fornecedor');return j.products.slice(0,5).map(p=>({title:String(p.title),url:p.url,cost:p.cost,freight:p.freight,availability:p.availability,variants:p.variants,ratings:p.ratings,reviewPhotos:p.reviewPhotos?.filter(x=>x.authorized===true).slice(0,4)}));}
 export async function localAI(messages,env=process.env){
  const url=new URL(env.LLM_URL||'http://127.0.0.1:8080/v1/chat/completions');if(!['127.0.0.1','localhost','[::1]'].includes(url.hostname))throw Error('Somente IA em loopback permitida');
- const j=await jsonFetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:env.LLM_MODEL||'local',messages,temperature:0.2,max_tokens:600}),timeout:180000});
+ const j=await jsonFetch(url,{method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',body:JSON.stringify({model:env.LLM_MODEL||'local',messages,temperature:0.2,max_tokens:600}),timeout:180000});
  if(!j.choices?.[0]?.message?.content)throw Error('Modelo não devolveu resposta');return j.choices[0].message.content;
 }
 export function parseDecision(s){try{const v=JSON.parse(s.trim().replace(/^\x60\x60\x60(?:json)?\s*/,'').replace(/\x60\x60\x60$/,'').trim());return {intent:['catalog','external','tracking','support'].includes(v.intent)?v.intent:'support',query:String(v.query||'').slice(0,200),stage:stages.includes(v.stage)?v.stage:'entrada',score:Math.min(100,Math.max(0,Number(v.score)||0))};}catch{return {intent:'support',query:'',stage:'entrada',score:0};}}

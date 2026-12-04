@@ -23,10 +23,12 @@ export async function checkPayment(db,id,env=process.env){
  const u=new URL('https://api.mercadopago.com/v1/payments/search');u.searchParams.set('external_reference',id);
  const j=await jsonFetch(u,{headers:headers(env)});const payment=(j.results||[]).find(p=>validatePayment(p,row));
  if(!payment)return row;
- db.prepare("UPDATE payments SET state='paid',mp_id=? WHERE id=? AND state='pending'").run(String(payment.id),id);
+ const confirmed=db.prepare("UPDATE payments SET state='paid',mp_id=? WHERE id=? AND state='pending'").run(String(payment.id),id);
+ if(confirmed.changes){
  db.prepare("UPDATE contacts SET stage='ganho',score=100,updated=? WHERE id=?").run(Date.now(),row.contact);
  enqueueWebhook(db,'payment.confirmed',{id:row.id,amount:row.amount/100},env);
  alert(db,'Pagamento','Pagamento confirmado: '+row.title+' — R$ '+(row.amount/100).toFixed(2));
+ }
  }
  if(env.SHOPIFY_REGISTER_PAID==='on'){
  const claim=db.prepare("UPDATE payments SET state='registering' WHERE id=? AND state='paid'").run(id);if(!claim.changes)return db.prepare('SELECT * FROM payments WHERE id=?').get(id);
