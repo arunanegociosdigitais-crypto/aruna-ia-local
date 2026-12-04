@@ -1,3 +1,4 @@
+import {enqueueWebhook} from './webhooks.mjs';
 import {randomUUID} from 'node:crypto';
 import {jsonFetch,shopify,alert} from './core.mjs';
 export function paymentSchema(db){db.exec(`CREATE TABLE IF NOT EXISTS payments(id TEXT PRIMARY KEY,contact TEXT NOT NULL REFERENCES contacts(id),email TEXT NOT NULL,title TEXT NOT NULL,amount INTEGER NOT NULL,state TEXT NOT NULL,link TEXT,mp_id TEXT,shopify_id TEXT,created INTEGER NOT NULL)`);}
@@ -24,6 +25,7 @@ export async function checkPayment(db,id,env=process.env){
  if(!payment)return row;
  db.prepare("UPDATE payments SET state='paid',mp_id=? WHERE id=? AND state='pending'").run(String(payment.id),id);
  db.prepare("UPDATE contacts SET stage='ganho',score=100,updated=? WHERE id=?").run(Date.now(),row.contact);
+ enqueueWebhook(db,'payment.confirmed',{id:row.id,amount:row.amount/100},env);
  alert(db,'Pagamento','Pagamento confirmado: '+row.title+' — R$ '+(row.amount/100).toFixed(2));
  }
  if(env.SHOPIFY_REGISTER_PAID==='on'){

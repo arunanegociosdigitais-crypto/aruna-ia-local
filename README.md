@@ -42,3 +42,6 @@ O painel tem WhatsApp, liga/desliga atendimento, histórico, qualificação por 
 Testes unitários: `npm test`. Os motores locais, instalação em Termux Android, conexão real de WhatsApp, mídia, gateway de pesquisa, Shopify, clonagem de voz e rastreio de pedidos reais exigem teste ponta a ponta. Um servidor local não garante disponibilidade 24h: Android pode suspender os processos. Não há garantia de memória infinita ou de qualidade de identificação de fotos.
 
 Integração Único Drop dedicada e validação de rastreio fora da Shopify ainda não estão incluídas.
+
+## Fila persistente e webhook de saída
+A fila de resposta fica no SQLite; trabalhos interrompidos durante envio são encaminhados à revisão em vez de serem reenviados cegamente. A agenda mostra pendências e permite reavaliar falhas. Configure OUTBOUND_WEBHOOK_URL (HTTPS), OUTBOUND_WEBHOOK_SECRET e OUTBOUND_WEBHOOK_EVENTS para receber eventos selecionados. O webhook tem ID idempotente, assinatura HMAC SHA256 hexadecimal, registro e cinco tentativas; nenhum conteúdo de conversa ou e-mail é enviado no payload padrão. Recebimento Shopify usa HMAC do provedor e o painel permanece local.

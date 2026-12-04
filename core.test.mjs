@@ -24,3 +24,17 @@ test('pagamento exige confirmação real do valor, moeda e referência',()=>{
  assert.equal(validatePayment(p,r),true);
  for(const v of [{status:'pending'},{external_reference:'outro'},{currency_id:'USD'},{transaction_amount:1}])assert.equal(validatePayment({...p,...v},r),false);
 });
+import {webhookSchema,enqueueWebhook,dispatchWebhooks} from './webhooks.mjs';
+test('webhook de saída fila persistente, assinatura e retentativa',async()=>{
+ const db=dbOpen(':memory:');webhookSchema(db);
+ const env={OUTBOUND_WEBHOOK_URL:'https://example.com/receive',OUTBOUND_WEBHOOK_SECRET:'test-secret',OUTBOUND_WEBHOOK_EVENTS:'integration.test'};
+ enqueueWebhook(db,'whatsapp.received',{private:'ignored'},env);
+ enqueueWebhook(db,'integration.test',{test:true},env);
+ const old=globalThis.fetch;
+ try{
+ globalThis.fetch=async(u,o)=>{assert.equal(o.headers['x-aruna-signature'],createHmac('sha256','test-secret').update(o.body).digest('hex'));return {ok:true}};
+ await dispatchWebhooks(db,env);
+ assert.equal(db.prepare('SELECT count(*) n FROM deliveries').get().n,1);
+ assert.equal(db.prepare('SELECT state FROM deliveries').get().state,'sent');
+ }finally{globalThis.fetch=old;db.close();}
+});
