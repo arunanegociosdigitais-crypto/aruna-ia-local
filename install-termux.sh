@@ -19,3 +19,9 @@ echo "Painel instalado. Chave administrativa: $(sed -n 's/^ADMIN_TOKEN=//p' .env
 echo "Para compilar os motores locais de IA: bash scripts/install-engines.sh"
 echo "Para configurar serviços: bash scripts/configure.sh"
 echo "Para abrir o painel: bash start.sh"
+
+if [[ "${1:-}" == "--complete" ]]; then
+  bash scripts/install-engines.sh
+  bash scripts/install-search.sh
+  echo "Voz local opcional: bash scripts/install-voice.sh"
+fi

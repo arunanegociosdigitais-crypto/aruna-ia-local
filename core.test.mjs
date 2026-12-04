@@ -17,3 +17,10 @@ test('integração com IA e pesquisa usa respostas de um serviço local de teste
  await new Promise(r=>s.listen(0,'127.0.0.1',r));let base='http://127.0.0.1:'+s.address().port;
  try{assert.equal(await localAI([],{LLM_URL:base+'/v1/chat/completions'}),'Resposta local');assert.equal((await webSearch('Civic',{SEARCH_URL:base}))[0].title,'Resultado');assert.equal((await supplierSearch('Civic',{SUPPLIER_SEARCH_URL:base+'/supplier'}))[0].reviewPhotos.length,1);}finally{await new Promise(r=>s.close(r));}
 });
+
+import {paymentSchema,validatePayment,createPayment,checkPayment} from './payments.mjs';
+test('pagamento exige confirmação real do valor, moeda e referência',()=>{
+ const r={id:'order-1',amount:14990};const p={status:'approved',external_reference:'order-1',currency_id:'BRL',transaction_amount:149.9,id:123};
+ assert.equal(validatePayment(p,r),true);
+ for(const v of [{status:'pending'},{external_reference:'outro'},{currency_id:'USD'},{transaction_amount:1}])assert.equal(validatePayment({...p,...v},r),false);
+});

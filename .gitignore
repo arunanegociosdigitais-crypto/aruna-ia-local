@@ -5,3 +5,5 @@ engines/
 models/
 *.log
 *.zip
+
+__pycache__/
