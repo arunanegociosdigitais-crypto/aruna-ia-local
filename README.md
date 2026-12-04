@@ -1,2 +1,40 @@
-# aruna-ia-local
-Central Aruna de atendimento, IA local e automação para Termux. Desenvolvimento e validação progressivos.
+# Aruna IA Local — versão experimental 0.1
+
+Central única, independente do CRM que já existe. Sem n8n. O código usa bibliotecas e motores de projetos abertos, não inclui uma cópia de CRMs completos. Não é uma versão de produção e não deve ser ligada ao número comercial antes dos testes.
+
+## Instalar no Termux nativo
+Após clonar este repositório, na pasta:
+```bash
+bash install-termux.sh
+bash scripts/install-engines.sh
+bash start.sh
+```
+A segunda etapa compila C++ e baixa os modelos de áudio; a primeira inicialização do motor baixa o modelo de texto/visão. Isso requer internet, espaço livre e pode levar bastante tempo. Mantenha Termux ativo, evite economia de bateria. Acesse no navegador do mesmo aparelho: **http://127.0.0.1:8765**. Use a chave administrativa impressa pelo instalador. O arquivo .env contém segredos e nunca deve ser compartilhado.
+
+A memória é SQLite local (histórico por contato, últimas 50 mensagens e pesquisa textual de registros antigos), não PostgreSQL. Isso é uma escolha de portabilidade, não uma migração do CRM atual. Faça backup da pasta data com o aplicativo fechado, incluindo as credenciais de sessão em armazenamento protegido.
+
+## Componentes
+- [Baileys](https://github.com/WhiskeySockets/Baileys), versão npm 7.0.2 — WhatsApp Web por QR. Não é uma API oficial. Risco de restrição ou bloqueio; use número de teste.
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) — servidor de IA local compatível com chat completions e modelos multimodais. O script escolhe uma configuração conservadora segundo RAM; pode substituir o modelo com MODEL_REPO antes de iniciar. A escolha não é garantia de desempenho.
+- [whisper.cpp](https://github.com/ggml-org/whisper.cpp) — áudio para texto, modelo multilíngue local.
+- [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) — voz sintetizada em português e condicionamento por gravação autorizada. Opcional, usa Debian proot e PyTorch CPU. Compatibilidade Android/arm64 ainda não comprovada. `bash scripts/install-voice.sh` tenta instalar. Para usar voz autorizada, coloque amostra em data/voice.wav e crie data/voice-authorized somente após autorização expressa. O envio de voz se apresenta como IA. Não use gravações de terceiros sem autorização.
+- [SearXNG](https://github.com/searxng/searxng) — busca na web, requer instância autorizada com resposta JSON. Não está instalada pelo script.
+- [Shopify Admin GraphQL](https://shopify.dev/docs/api/admin-graphql/latest) — pesquisa produtos, consulta de pedido com verificação de e-mail, código de rastreio e webhook autenticado.
+
+## Configurar
+```bash
+bash scripts/configure.sh
+```
+Preencha SHOPIFY_SHOP com o domínio myshopify.com, SHOPIFY_TOKEN com token restrito do app personalizado com read_products e read_orders. Configure a versão válida. Use SEARCH_URL para instância SearXNG autorizada. Se precisar de entrada externa de webhooks, configure HTTPS seguro com encaminhamento somente para /webhook/shopify e WEBHOOK_SECRET com o segredo de assinatura do app. O painel deve permanecer privado em loopback.
+
+## Pesquisa Shopee: limite atual
+O adaptador exige um endpoint autorizado que receba q e retorne JSON no formato:
+```json
+{"products":[{"title":"Produto","url":"https://...","cost":49,"freight":10,"availability":"confirmada","variants":[],"ratings":{},"reviewPhotos":[{"url":"https://...","authorized":true}]}]}
+```
+Não há coletor Shopee local validado ou autorização incluída. Sem esse endpoint a central informa a falha e não inventa resultado. Fotos de avaliação não são prova de compras da Aruna; utilize somente fotos com autorização comercial. A busca externa não substitui compatibilidade técnica confirmada. Envio automático de fotos, Mercado Pago, registro automático de pedidos pagos e integração completa com Único Drop não estão implementados nesta versão.
+
+## Estado e limites
+O painel tem WhatsApp, liga/desliga atendimento, histórico, qualificação por IA, consentimento, agenda com aprovação, cálculo de margem, consultas Shopify, pesquisa configurável e alertas internos decorrentes de eventos e falhas. Webhook Shopify verifica assinatura, deduplica e registra eventos. A automação é desligada por padrão e não há envio de campanhas sem aprovação e consentimento. O cadastro dos retornos é manual; a agenda não é automática pelo modelo ainda. O motor de IA não envia decisões financeiras nem faz compras.
+
+Testes unitários: `npm test`. Os motores locais, instalação em Termux Android, conexão real de WhatsApp, mídia, gateway de pesquisa, Shopify, clonagem de voz e rastreio de pedidos reais exigem teste ponta a ponta. Um servidor local não garante disponibilidade 24h: Android pode suspender os processos. Não há garantia de memória infinita ou de qualidade de identificação de fotos.
