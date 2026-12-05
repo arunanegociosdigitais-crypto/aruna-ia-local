@@ -8,7 +8,7 @@ Após clonar este repositório, na pasta:
 bash install-termux.sh --complete
 bash start.sh
 ```
-O instalador completo compila C++ e baixa os modelos de áudio; a primeira inicialização do motor baixa o modelo de texto/visão. Isso requer internet, espaço livre e pode levar bastante tempo. Mantenha Termux ativo, evite economia de bateria. Acesse no navegador do mesmo aparelho: **http://127.0.0.1:8765**. Use a chave administrativa impressa pelo instalador. O arquivo .env contém segredos e nunca deve ser compartilhado.
+O instalador completo usa o pacote oficial llama-cpp do Termux, compila Whisper a partir de uma versão publicada e instala Pocket TTS nativo; baixa os modelos de áudio; a primeira inicialização do motor baixa o modelo de texto/visão. Isso requer internet, espaço livre e pode levar bastante tempo. Mantenha Termux ativo, evite economia de bateria. Acesse no navegador do mesmo aparelho: **http://127.0.0.1:8765**. Use a chave administrativa impressa pelo instalador. O arquivo .env contém segredos e nunca deve ser compartilhado.
 
 A memória é SQLite local (histórico por contato, últimas 50 mensagens e pesquisa textual de registros antigos), não PostgreSQL. Isso é uma escolha de portabilidade, não uma migração do CRM atual. Faça backup da pasta data com o aplicativo fechado, incluindo as credenciais de sessão em armazenamento protegido.
 
@@ -16,7 +16,7 @@ A memória é SQLite local (histórico por contato, últimas 50 mensagens e pesq
 - [Baileys](https://github.com/WhiskeySockets/Baileys), versão npm 7.0.2 — WhatsApp Web por QR. Não é uma API oficial. Risco de restrição ou bloqueio; use número de teste.
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) — servidor de IA local compatível com chat completions e modelos multimodais. O script escolhe uma configuração conservadora segundo RAM; pode substituir o modelo com MODEL_REPO antes de iniciar. A escolha não é garantia de desempenho.
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp) — áudio para texto, modelo multilíngue local.
-- [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) — voz sintetizada em português e condicionamento por gravação autorizada. Opcional, usa Debian proot e PyTorch CPU. Compatibilidade Android/arm64 ainda não comprovada. `bash scripts/install-voice.sh` tenta instalar. Para usar voz autorizada, coloque amostra em data/voice.wav e crie data/voice-authorized somente após autorização expressa. O envio de voz se apresenta como IA. Não use gravações de terceiros sem autorização.
+- [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) — voz sintetizada em português e condicionamento por gravação autorizada. Usa a receita nativa de Termux conferida e fixada ao commit indicado em COMPONENTES.md. O autor relata execução em um Pixel 9 Pro XL; o instalador da Aruna exige uma síntese local antes de configurar o motor. Para instalações antigas há a opção `bash scripts/install-voice.sh --proot`. Para usar voz autorizada, coloque amostra em data/voice.wav e crie data/voice-authorized somente após autorização expressa. O envio de voz se apresenta como IA. Não use gravações de terceiros sem autorização.
 - [SearXNG](https://github.com/searxng/searxng) — busca na web, requer instância autorizada com resposta JSON. Alternativa: DDGS + Chromium em Debian proot, instalada com --complete.
 - [Shopify Admin GraphQL](https://shopify.dev/docs/api/admin-graphql/latest) — pesquisa produtos, consulta de pedido com verificação de e-mail, código de rastreio e webhook autenticado.
 
@@ -46,7 +46,7 @@ Integração Único Drop dedicada e validação de rastreio fora da Shopify aind
 ## Fila persistente e webhook de saída
 A fila de resposta fica no SQLite; trabalhos interrompidos durante envio são encaminhados à revisão em vez de serem reenviados cegamente. A agenda mostra pendências e permite reavaliar falhas. Configure OUTBOUND_WEBHOOK_URL (HTTPS), OUTBOUND_WEBHOOK_SECRET e OUTBOUND_WEBHOOK_EVENTS para receber eventos selecionados. O webhook tem ID idempotente, assinatura HMAC SHA256 hexadecimal, registro e cinco tentativas; nenhum conteúdo de conversa ou e-mail é enviado no payload padrão. Recebimento Shopify usa HMAC do provedor e o painel permanece local.
 
-O painel Voz recebe uma amostra WAV própria ou autorizada de até 12 MB, registra consentimento e permite apagar a amostra. O modelo de síntese continua dependente da instalação opcional do Pocket TTS; não houve teste de qualidade da voz real.
+O painel Voz recebe uma amostra WAV própria ou autorizada de até 12 MB, registra consentimento e permite apagar a amostra. O modelo de síntese depende da instalação e aprovação do teste local do Pocket TTS; não houve teste de qualidade da voz real.
 
 ## Validação e diagnóstico
 
@@ -61,3 +61,6 @@ npm run verify -- /caminho/gravacao.wav
 O diagnóstico consulta os serviços configurados sem disparar WhatsApp, cobrar valores ou criar pedidos. O relatório distingue OK, FALHA e PENDENTE; não considera credenciais configuradas como prova de funcionamento. O código de saída é 2 se qualquer verificação estiver pendente ou falhar. O teste de painel em Chromium é opcional, separado: `python scripts/panel-test.py` requer Playwright e Chromium instalados. Os testes automatizados usam dados fictícios e simuladores de API quando explicitamente anotados.
 
 A homologação real continua exigindo Android/Termux, pesos e motores instalados, QR de número de teste, Shopify e Mercado Pago de teste, pesquisa acessível e voz autorizada. Nenhum resultado simulado comprova funcionamento ponta a ponta com serviços reais. Não ative atendimento comercial antes dessa homologação.
+
+## Fontes e evidências
+Veja [COMPONENTES.md](COMPONENTES.md) para a distinção entre projetos publicados, relatos de execução Android e validação da integração Aruna.

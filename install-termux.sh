@@ -7,6 +7,13 @@ pkg install -y nodejs-lts git ffmpeg clang cmake ninja curl
 node -e 'require("node:sqlite")' >/dev/null
 umask 077
 npm ci --no-audit --no-fund
+# Sharp's upstream package supports WASM fallback for Android when its native
+# platform binary is absent. Verify real image conversion before enabling media.
+sharp_test() { node --input-type=module -e "import sharp from 'sharp';const b=await sharp({create:{width:16,height:16,channels:3,background:'red'}}).jpeg().toBuffer();if(b.length<10)process.exit(1)"; }
+if ! sharp_test; then
+  npm install --no-save --package-lock=false --no-audit --no-fund @img/sharp-wasm32@0.35.6
+  sharp_test
+fi
 mkdir -p data engines models
 if [ ! -f .env ]; then
  cp .env.example .env
@@ -23,5 +30,5 @@ echo "Para abrir o painel: bash start.sh"
 if [[ "${1:-}" == "--complete" ]]; then
   bash scripts/install-engines.sh
   bash scripts/install-search.sh
-  echo "Voz local opcional: bash scripts/install-voice.sh"
+  bash scripts/install-voice.sh
 fi
